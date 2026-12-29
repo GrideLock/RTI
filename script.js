@@ -1,3 +1,61 @@
+/* ==========================================================================
+   Site Integration Config (Cloudflare Pages + Web3Forms + Stripe)
+   1. Get your free Web3Forms Access Key at https://web3forms.com
+      using risetogetherinitiative8@gmail.com and paste it below.
+   2. (Optional) Paste a Stripe Payment Link from
+      https://dashboard.stripe.com/payment-links for card donations on static hosting.
+   ========================================================================== */
+const WEB3FORMS_ACCESS_KEY = 'YOUR_WEB3FORMS_ACCESS_KEY';
+const STRIPE_PAYMENT_LINK = '';
+
+function isWeb3FormsConfigured() {
+    return Boolean(WEB3FORMS_ACCESS_KEY && WEB3FORMS_ACCESS_KEY !== 'YOUR_WEB3FORMS_ACCESS_KEY');
+}
+
+async function submitFormWithWeb3Forms({ subject, name, email, phone, message, type, honeypot }) {
+    // Silent honeypot check for spam bots
+    if (honeypot && honeypot.trim().length > 0) {
+        return { ok: true, data: { success: true, message: 'Thank you! Your submission has been received.' } };
+    }
+
+    if (isWeb3FormsConfigured()) {
+        const response = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            body: JSON.stringify({
+                access_key: WEB3FORMS_ACCESS_KEY,
+                subject,
+                from_name: 'Rise Together Initiative Website',
+                inquiry_type: type || 'general',
+                name: name || 'Website Subscriber',
+                email,
+                phone: phone || 'Not provided',
+                message,
+                botcheck: honeypot || ''
+            })
+        });
+        const data = await response.json();
+        return { ok: response.ok && data.success, data };
+    }
+
+    // Fallback to local Express backend when running via node server.js
+    const endpoint = type === 'newsletter' ? '/api/newsletter' : '/api/contact';
+    const body = type === 'newsletter'
+        ? { email, website: honeypot || '' }
+        : { type: type || 'general', name, email, phone, message, website: honeypot || '' };
+
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    return { ok: response.ok && data.success, data };
+}
+
 /* Mobile menu toggle */
 const menuIcon = document.getElementById('menu-icon');
 const navbar = document.getElementById('navbar');
@@ -461,6 +519,16 @@ if (donateForm) {
             return;
         }
         
+        // Static hosting Stripe Payment Link flow (works on Cloudflare Pages with zero backend)
+        if (STRIPE_PAYMENT_LINK) {
+            const separator = STRIPE_PAYMENT_LINK.includes('?') ? '&' : '?';
+            const redirectUrl = email
+                ? `${STRIPE_PAYMENT_LINK}${separator}prefilled_email=${encodeURIComponent(email)}`
+                : STRIPE_PAYMENT_LINK;
+            window.location.href = redirectUrl;
+            return;
+        }
+
         submitText.style.display = 'none';
         submitLoader.style.display = 'inline-flex';
         submitBtn.disabled = true;
@@ -477,11 +545,15 @@ if (donateForm) {
             if (response.ok && data.url) {
                 window.location.href = data.url;
             } else {
-                alert(data.error || 'Payment failed. Please try again.');
+                alert(data.error || 'Online card checkout is temporarily unavailable. Please use the WhatsApp (MTN/Airtel & Bank Transfer) option.');
             }
         } catch (err) {
             console.error('Donation error:', err);
-            alert('Network error. Please check your connection and try again.');
+            // Gracefully guide donors to WhatsApp/Bank transfer when hosted statically without a Stripe link yet
+            donateForm.style.display = 'none';
+            if (whatsappGuidance) {
+                whatsappGuidance.style.display = 'flex';
+            }
         } finally {
             submitText.style.display = 'inline-flex';
             submitLoader.style.display = 'none';
@@ -504,25 +576,25 @@ if (contactForm) {
         submitLoader.style.display = 'inline-flex';
         submitBtn.disabled = true;
         
-        const formData = {
-            type: document.getElementById('contactType').value,
-            name: document.getElementById('contactName').value,
-            email: document.getElementById('contactEmail').value,
-            phone: document.getElementById('contactPhone').value,
-            message: document.getElementById('contactMessage').value,
-            website: document.getElementById('contactWebsite')?.value || ''
-        };
+        const inquiryType = document.getElementById('contactType').value || 'general';
+        const senderName = document.getElementById('contactName').value.trim();
+        const senderEmail = document.getElementById('contactEmail').value.trim();
+        const senderPhone = document.getElementById('contactPhone').value.trim();
+        const senderMessage = document.getElementById('contactMessage').value.trim();
+        const honeypot = document.getElementById('contactWebsite')?.value || '';
         
         try {
-            const response = await fetch('/api/contact', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
+            const { ok, data } = await submitFormWithWeb3Forms({
+                subject: `New RTI ${inquiryType.charAt(0).toUpperCase() + inquiryType.slice(1)} Inquiry from ${senderName}`,
+                type: inquiryType,
+                name: senderName,
+                email: senderEmail,
+                phone: senderPhone,
+                message: senderMessage,
+                honeypot
             });
             
-            const data = await response.json();
-            
-            if (response.ok && data.success) {
+            if (ok) {
                 contactStatus.textContent = 'Thank you! Your message has been sent successfully. We will get back to you soon.';
                 contactStatus.className = 'form-status success';
                 contactForm.reset();
@@ -532,12 +604,12 @@ if (contactForm) {
                     contactStatus.textContent = '';
                 }, 3000);
             } else {
-                contactStatus.textContent = data.error || 'Failed to send message. Please try again.';
+                contactStatus.textContent = data.message || data.error || 'Failed to send message. Please try again.';
                 contactStatus.className = 'form-status error';
             }
         } catch (err) {
             console.error('Contact form error:', err);
-            contactStatus.textContent = 'Network error. Please check your connection and try again.';
+            contactStatus.textContent = 'Could not send right now. Please email risetogetherinitiative8@gmail.com or chat with us on WhatsApp.';
             contactStatus.className = 'form-status error';
         } finally {
             submitText.style.display = 'inline-flex';
@@ -595,25 +667,25 @@ if (sectionContactForm) {
         submitLoader.style.display = 'inline-flex';
         submitBtn.disabled = true;
 
-        const formData = {
-            type: document.getElementById('sectionContactSubject').value,
-            name: document.getElementById('sectionContactName').value,
-            email: document.getElementById('sectionContactEmail').value,
-            phone: document.getElementById('sectionContactPhone').value,
-            message: document.getElementById('sectionContactMessage').value,
-            website: document.getElementById('sectionContactWebsite')?.value || ''
-        };
+        const inquiryType = document.getElementById('sectionContactSubject').value || 'general';
+        const senderName = document.getElementById('sectionContactName').value.trim();
+        const senderEmail = document.getElementById('sectionContactEmail').value.trim();
+        const senderPhone = document.getElementById('sectionContactPhone').value.trim();
+        const senderMessage = document.getElementById('sectionContactMessage').value.trim();
+        const honeypot = document.getElementById('sectionContactWebsite')?.value || '';
 
         try {
-            const response = await fetch('/api/contact', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
+            const { ok, data } = await submitFormWithWeb3Forms({
+                subject: `New RTI Website Message (${inquiryType}) from ${senderName}`,
+                type: inquiryType,
+                name: senderName,
+                email: senderEmail,
+                phone: senderPhone,
+                message: senderMessage,
+                honeypot
             });
 
-            const data = await response.json();
-
-            if (response.ok && data.success) {
+            if (ok) {
                 sectionContactStatus.textContent = 'Thank you! Your message has been sent successfully. We will get back to you soon.';
                 sectionContactStatus.className = 'form-status success';
                 sectionContactForm.reset();
@@ -622,12 +694,12 @@ if (sectionContactForm) {
                     sectionContactStatus.textContent = '';
                 }, 5000);
             } else {
-                sectionContactStatus.textContent = data.error || 'Failed to send message. Please try again.';
+                sectionContactStatus.textContent = data.message || data.error || 'Failed to send message. Please try again.';
                 sectionContactStatus.className = 'form-status error';
             }
         } catch (err) {
             console.error('Contact form error:', err);
-            sectionContactStatus.textContent = 'Network error. Please check your connection and try again.';
+            sectionContactStatus.textContent = 'Could not send right now. Please email risetogetherinitiative8@gmail.com or chat with us on WhatsApp.';
             sectionContactStatus.className = 'form-status error';
         } finally {
             submitText.style.display = 'inline-flex';
@@ -839,27 +911,28 @@ if (newsletterForm) {
         submitBtn.disabled = true;
 
         try {
-            const response = await fetch('/api/newsletter', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email,
-                    website: document.getElementById('newsletterWebsite')?.value || ''
-                })
+            const honeypot = document.getElementById('newsletterWebsite')?.value || '';
+            const { ok, data } = await submitFormWithWeb3Forms({
+                subject: 'New Rise Together Initiative Newsletter Subscriber',
+                type: 'newsletter',
+                name: 'Newsletter Subscriber',
+                email,
+                phone: 'Not provided',
+                message: `Please add ${email} to the Rise Together Initiative newsletter list.`,
+                honeypot
             });
-            const data = await response.json();
 
-            if (response.ok && data.success) {
-                newsletterStatus.textContent = data.message || 'Thank you for subscribing!';
+            if (ok) {
+                newsletterStatus.textContent = 'Thank you for subscribing to Rise Together Initiative updates!';
                 newsletterStatus.className = 'form-status newsletter-status success';
                 newsletterForm.reset();
             } else {
-                newsletterStatus.textContent = data.error || 'Subscription failed. Please try again.';
+                newsletterStatus.textContent = data.message || data.error || 'Subscription failed. Please try again.';
                 newsletterStatus.className = 'form-status newsletter-status error';
             }
         } catch (err) {
             console.error('Newsletter error:', err);
-            newsletterStatus.textContent = 'Could not reach the server. Please try again or email risetogetherinitiative8@gmail.com.';
+            newsletterStatus.textContent = 'Could not subscribe right now. Please try again or email risetogetherinitiative8@gmail.com.';
             newsletterStatus.className = 'form-status newsletter-status error';
         } finally {
             submitText.style.display = 'inline-flex';

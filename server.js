@@ -40,7 +40,7 @@ app.use((req, res, next) => {
         "font-src 'self' https://unpkg.com https://fonts.gstatic.com data:; " +
         "img-src 'self' data: https:; " +
         "media-src 'self'; " +
-        "connect-src 'self'; " +
+        "connect-src 'self' https://api.web3forms.com; " +
         "frame-ancestors 'self';"
     );
     if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
