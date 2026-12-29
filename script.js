@@ -5,7 +5,7 @@
    2. (Optional) Paste a Stripe Payment Link from
       https://dashboard.stripe.com/payment-links for card donations on static hosting.
    ========================================================================== */
-const WEB3FORMS_ACCESS_KEY = 'YOUR_WEB3FORMS_ACCESS_KEY';
+const WEB3FORMS_ACCESS_KEY = 'f1f8d415-9a9f-4e60-b767-1b8e5ce78301';
 const STRIPE_PAYMENT_LINK = '';
 
 function isWeb3FormsConfigured() {
