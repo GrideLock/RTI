@@ -64,6 +64,7 @@ const involvedCards = document.querySelectorAll('.involved-card');
 const impactCards = document.querySelectorAll('.impact-card');
 const transparencyCards = document.querySelectorAll('.transparency-card');
 const updateCards = document.querySelectorAll('.update-card');
+const donationRevealCards = document.querySelectorAll('.donation-showcase, .donation-pillar-card');
 const faqItems = document.querySelectorAll('.faq-item');
 const observerOptions = {
     root: null,
@@ -84,6 +85,7 @@ involvedCards.forEach(card => aboutObserver.observe(card));
 impactCards.forEach(card => aboutObserver.observe(card));
 transparencyCards.forEach(card => aboutObserver.observe(card));
 updateCards.forEach(card => aboutObserver.observe(card));
+donationRevealCards.forEach(card => aboutObserver.observe(card));
 faqItems.forEach(item => aboutObserver.observe(item));
 
 /* Active navbar link highlight on scroll */
