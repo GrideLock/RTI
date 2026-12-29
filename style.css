@@ -4095,18 +4095,29 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
 
 /* Community Donations & Christmas Relief Section */
 .donation-outreach{
-    padding: 84px 5%;
-    background: var(--background-color);
+    padding: 88px 5%;
+    background: linear-gradient(180deg, var(--background-color) 0%, rgba(29, 94, 30, 0.06) 50%, var(--background-color) 100%);
     position: relative;
+    overflow: hidden;
+}
+.donation-outreach::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 12% 20%, rgba(212, 160, 23, 0.1), transparent 45%),
+                radial-gradient(circle at 88% 80%, rgba(29, 94, 30, 0.1), transparent 45%);
+    pointer-events: none;
 }
 .donation-outreach-header{
+    position: relative;
+    z-index: 1;
     text-align: center;
     margin-bottom: 48px;
 }
 .donation-outreach-subtitle{
     display: inline-block;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 2px;
     color: var(--accent-color);
@@ -4127,24 +4138,24 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     margin: 0 auto;
 }
 .donation-showcase{
+    position: relative;
+    z-index: 1;
     max-width: 1200px;
     margin: 0 auto;
     background: var(--surface-color);
     border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 36px;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.08);
+    border-top: 5px solid var(--accent-color);
+    border-radius: 22px;
+    padding: 38px;
+    box-shadow: 0 14px 40px rgba(17, 24, 39, 0.09);
     display: grid;
     grid-template-columns: 1.08fr 1fr;
-    gap: 36px;
+    gap: 38px;
     align-items: center;
-    opacity: 0;
-    transform: translateY(32px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out, box-shadow 0.3s ease;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
 }
-.donation-showcase.visible{
-    opacity: 1;
-    transform: translateY(0);
+.donation-showcase:hover{
+    box-shadow: 0 18px 48px rgba(17, 24, 39, 0.13);
 }
 .donation-mosaic{
     display: grid;
@@ -4158,7 +4169,14 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     aspect-ratio: 4 / 3;
     display: block;
     background: var(--section-bg);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    border: 2px solid transparent;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.donation-mosaic-item:hover{
+    transform: translateY(-3px);
+    border-color: var(--accent-color);
+    box-shadow: 0 12px 26px rgba(29, 94, 30, 0.22);
 }
 .donation-mosaic-lead{
     grid-column: span 3;
@@ -4179,7 +4197,7 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.68) 100%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 48%, rgba(15, 23, 42, 0.78) 100%);
     pointer-events: none;
 }
 .donation-mosaic-tag{
@@ -4192,8 +4210,9 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     gap: 6px;
     padding: 5px 12px;
     border-radius: 50px;
-    background: rgba(15, 23, 42, 0.72);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     color: #ffffff;
     font-size: 12px;
     font-weight: 600;
@@ -4213,27 +4232,29 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     align-items: center;
     gap: 8px;
     align-self: flex-start;
-    padding: 6px 14px;
+    padding: 7px 16px;
     border-radius: 50px;
-    background: rgba(29, 94, 30, 0.12);
+    background: linear-gradient(135deg, rgba(29, 94, 30, 0.14), rgba(212, 160, 23, 0.16));
+    border: 1px solid rgba(29, 94, 30, 0.22);
     color: var(--primary-color);
     font-size: 13px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
 }
 .donation-badge i{
     font-size: 18px;
+    color: var(--accent-color);
 }
 .donation-details h3{
-    font-size: 28px;
+    font-size: 29px;
     font-weight: 800;
     color: var(--heading-color);
     line-height: 1.25;
 }
 .donation-details > p{
     font-size: 15px;
-    line-height: 1.7;
+    line-height: 1.72;
     color: var(--text-light);
 }
 .donation-pillars{
@@ -4246,26 +4267,24 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     display: flex;
     align-items: flex-start;
     gap: 14px;
-    padding: 14px 16px;
+    padding: 15px 18px;
     border-radius: 14px;
     background: var(--background-color);
     border: 1px solid var(--border-color);
-    opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.5s ease-out, transform 0.3s ease, border-color 0.25s ease;
-}
-.donation-pillar-card.visible{
-    opacity: 1;
-    transform: translateY(0);
+    border-left: 4px solid var(--primary-light);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .donation-pillar-card:hover{
-    border-color: var(--primary-light);
+    transform: translateX(4px);
+    border-color: var(--accent-color);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 .donation-pillar-icon{
-    width: 44px;
-    height: 44px;
+    width: 46px;
+    height: 46px;
     border-radius: 12px;
     background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+    box-shadow: 0 4px 12px rgba(29, 94, 30, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4290,7 +4309,54 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 4px;
+    margin-top: 6px;
+}
+
+/* Warm Emerald Impact Strip under Donation Showcase */
+.donation-impact-strip{
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 28px auto 0;
+    padding: 26px 32px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    box-shadow: 0 12px 30px rgba(20, 71, 21, 0.22);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+.donation-impact-item{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: #ffffff;
+}
+.donation-impact-item i{
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(244, 197, 66, 0.35);
+    color: var(--accent-light);
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.donation-impact-item strong{
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-light);
+    margin-bottom: 2px;
+}
+.donation-impact-item span{
+    display: block;
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.88);
 }
 
 /* Smooth anchor scrolling for Programs in Action */
@@ -4300,23 +4366,35 @@ body.dark-mode [tabindex]:not([tabindex="-1"]):focus-visible{
 
 /* Dark mode for Donations section */
 body.dark-mode .donation-outreach{
-    background: var(--background-color);
+    background: linear-gradient(180deg, var(--background-color) 0%, #132234 50%, var(--background-color) 100%);
+}
+body.dark-mode .donation-outreach::before{
+    background: radial-gradient(circle at 12% 20%, rgba(244, 197, 66, 0.08), transparent 45%),
+                radial-gradient(circle at 88% 80%, rgba(47, 125, 50, 0.16), transparent 45%);
 }
 body.dark-mode .donation-showcase{
     background: var(--surface-color);
     border-color: var(--border-color);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+    border-top-color: var(--accent-light);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 body.dark-mode .donation-badge{
-    background: rgba(47, 125, 50, 0.25);
+    background: rgba(47, 125, 50, 0.28);
+    border-color: rgba(244, 197, 66, 0.35);
     color: var(--accent-light);
 }
 body.dark-mode .donation-pillar-card{
     background: var(--background-color);
     border-color: var(--border-color);
+    border-left-color: var(--accent-light);
 }
 body.dark-mode .donation-pillar-card:hover{
-    border-color: var(--accent-color);
+    border-color: var(--accent-light);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+body.dark-mode .donation-impact-strip{
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #0f2a0f 100%);
+    border: 1px solid rgba(244, 197, 66, 0.2);
 }
 
 /* Responsive styles for Donations section & large/small Gallery grid */
@@ -4330,6 +4408,11 @@ body.dark-mode .donation-pillar-card:hover{
         grid-template-columns: 1fr;
         padding: 28px;
         gap: 28px;
+    }
+    .donation-impact-strip{
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 24px;
     }
 }
 @media screen and (max-width: 768px){
@@ -4387,13 +4470,16 @@ body.dark-mode .donation-pillar-card:hover{
         width: 100%;
         justify-content: center;
     }
+    .donation-impact-strip{
+        padding: 20px;
+    }
 }
 @media (prefers-reduced-motion: reduce){
     .donation-showcase,
     .donation-pillar-card,
+    .donation-mosaic-item,
     .donation-mosaic-item img{
         transition: none;
-        opacity: 1;
         transform: none;
     }
 }
