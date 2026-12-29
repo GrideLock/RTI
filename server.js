@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 
 // Payment provider configuration
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
-const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
+const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/+$/, '');
 
 console.log('DEBUG: STRIPE_SECRET_KEY is:', STRIPE_SECRET_KEY ? 'SET' : 'NOT SET');
 
@@ -19,12 +19,128 @@ const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = process.env.SMTP_PORT || 587;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
-const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@risetogether.org';
+const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@risetogetherinitiative.org';
 const EMAIL_TO = process.env.EMAIL_TO || 'risetogetherinitiative8@gmail.com';
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname)));
+// Trust reverse proxy (Render, Railway, Cloudflare) for accurate req.ip and HTTPS detection
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Security headers middleware
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; " +
+        "font-src 'self' https://unpkg.com https://fonts.gstatic.com data:; " +
+        "img-src 'self' data: https:; " +
+        "media-src 'self'; " +
+        "connect-src 'self'; " +
+        "frame-ancestors 'self';"
+    );
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+});
+
+// Restrict CORS to the configured site origin and local dev origins
+const allowedOrigins = new Set([
+    BASE_URL,
+    `http://localhost:${PORT}`,
+    `http://127.0.0.1:${PORT}`
+]);
+try {
+    const parsed = new URL(BASE_URL);
+    if (parsed.hostname.startsWith('www.')) {
+        allowedOrigins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}`);
+    } else if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+        allowedOrigins.add(`${parsed.protocol}//www.${parsed.hostname}`);
+    }
+} catch (_) {
+    // Ignore invalid BASE_URL parsing
+}
+
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    }
+}));
+
+app.use(express.json({ limit: '16kb' }));
+
+// Dynamic SEO routes using BASE_URL so robots.txt and sitemap.xml always match the live domain
+app.get('/robots.txt', (req, res) => {
+    const siteOrigin = BASE_URL.startsWith('http://localhost')
+        ? `${req.protocol}://${req.get('host')}`
+        : BASE_URL;
+    res.type('text/plain').send(
+        `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${siteOrigin}/sitemap.xml\n`
+    );
+});
+
+app.get('/sitemap.xml', (req, res) => {
+    const siteOrigin = BASE_URL.startsWith('http://localhost')
+        ? `${req.protocol}://${req.get('host')}`
+        : BASE_URL;
+    const lastMod = new Date().toISOString().split('T')[0];
+    res.type('application/xml').send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n` +
+        `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+        `  <url>\n` +
+        `    <loc>${siteOrigin}/</loc>\n` +
+        `    <lastmod>${lastMod}</lastmod>\n` +
+        `    <changefreq>weekly</changefreq>\n` +
+        `    <priority>1.0</priority>\n` +
+        `  </url>\n` +
+        `</urlset>\n`
+    );
+});
+
+// Block access to private/server files without changing project folder structure
+const BLOCKED_FILES = new Set([
+    '/server.js',
+    '/package.json',
+    '/package-lock.json',
+    '/submissions.json',
+    '/newsletter.json',
+    '/readme.md'
+]);
+
+app.use((req, res, next) => {
+    const normalizedPath = decodeURIComponent(req.path || '').toLowerCase();
+    const segments = normalizedPath.split('/').filter(Boolean);
+    const hasDotSegment = segments.some(seg => seg.startsWith('.'));
+    if (
+        hasDotSegment ||
+        BLOCKED_FILES.has(normalizedPath) ||
+        normalizedPath.startsWith('/node_modules') ||
+        normalizedPath.endsWith('.json') ||
+        normalizedPath.endsWith('.log')
+    ) {
+        return res.status(404).send('Not found');
+    }
+    next();
+});
+
+// Serve public static assets with smart cache headers for fast Google Core Web Vitals
+app.use(express.static(path.join(__dirname), {
+    dotfiles: 'deny',
+    maxAge: '7d',
+    setHeaders(res, filePath) {
+        if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+        }
+    }
+}));
 
 // Simple in-memory rate limiting
 const rateLimits = new Map();
@@ -126,20 +242,31 @@ app.post('/api/contact', async (req, res) => {
     }
 
     try {
-        const { type, name, email, phone, message } = req.body;
+        const { type, name, email, phone, message, website } = req.body;
+
+        // Silent honeypot check: bots fill the hidden "website" field
+        if (typeof website === 'string' && website.trim().length > 0) {
+            return res.json({ success: true, message: 'Submission received successfully' });
+        }
+
         if (!name || !email || !message) {
             return res.status(400).json({ error: 'Name, email, and message are required' });
         }
 
-        // Simple sanitization
-        const sanitize = (str) => str.replace(/[<>]/g, '').trim();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (typeof email !== 'string' || !emailRegex.test(email.trim())) {
+            return res.status(400).json({ error: 'Please enter a valid email address.' });
+        }
+
+        // Simple sanitization and length caps
+        const sanitize = (str, maxLen = 500) => String(str).replace(/[<>]/g, '').trim().slice(0, maxLen);
         const submission = {
             id: Date.now(),
-            type: sanitize(type || 'general'),
-            name: sanitize(name),
-            email: sanitize(email),
-            phone: sanitize(phone || ''),
-            message: sanitize(message),
+            type: sanitize(type || 'general', 40),
+            name: sanitize(name, 120),
+            email: sanitize(email, 160),
+            phone: sanitize(phone || '', 40),
+            message: sanitize(message, 2000),
             createdAt: new Date().toISOString()
         };
 
@@ -168,7 +295,12 @@ app.post('/api/newsletter', (req, res) => {
     }
 
     try {
-        const rawEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        const { website } = req.body || {};
+        if (typeof website === 'string' && website.trim().length > 0) {
+            return res.json({ success: true, message: 'Thank you for subscribing to Rise Together Initiative updates!' });
+        }
+
+        const rawEmail = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!rawEmail || !emailRegex.test(rawEmail)) {
             return res.status(400).json({ error: 'Please enter a valid email address.' });

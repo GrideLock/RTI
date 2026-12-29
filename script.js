@@ -509,7 +509,8 @@ if (contactForm) {
             name: document.getElementById('contactName').value,
             email: document.getElementById('contactEmail').value,
             phone: document.getElementById('contactPhone').value,
-            message: document.getElementById('contactMessage').value
+            message: document.getElementById('contactMessage').value,
+            website: document.getElementById('contactWebsite')?.value || ''
         };
         
         try {
@@ -599,7 +600,8 @@ if (sectionContactForm) {
             name: document.getElementById('sectionContactName').value,
             email: document.getElementById('sectionContactEmail').value,
             phone: document.getElementById('sectionContactPhone').value,
-            message: document.getElementById('sectionContactMessage').value
+            message: document.getElementById('sectionContactMessage').value,
+            website: document.getElementById('sectionContactWebsite')?.value || ''
         };
 
         try {
@@ -840,7 +842,10 @@ if (newsletterForm) {
             const response = await fetch('/api/newsletter', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email })
+                body: JSON.stringify({
+                    email,
+                    website: document.getElementById('newsletterWebsite')?.value || ''
+                })
             });
             const data = await response.json();
 

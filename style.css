@@ -3299,6 +3299,17 @@ body.dark-mode .whatsapp-guidance-actions .btn-outline:hover{
     border: 0;
 }
 
+/* Anti-spam honeypot field (invisible to humans, visible to bots) */
+.hp-field{
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* Keep 8-item navbar comfortable on medium screens */
 @media screen and (max-width: 1320px) and (min-width: 769px){
     .navbar ul li{
